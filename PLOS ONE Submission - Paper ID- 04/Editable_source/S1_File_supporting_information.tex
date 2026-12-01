@@ -1,0 +1,453 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype,graphicx,amsmath,amssymb,booktabs,tabularx,array,needspace,placeins,float}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption,rotating}
+\usepackage{fancyhdr}
+\setlength{\headheight}{13pt}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small S1 File | Supporting information}\fancyhead[R]{\thepage}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\tablebodyfont}{\footnotesize}
+\newcommand{\tablefootnotefont}{\scriptsize}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\begin{document}
+\begin{center}
+{\Large\bfseries S1 File. Supporting tables and figures\par}
+\medskip
+{\normalsize Measurement frequency and timing in predicting recorded transplantation across organ procurement organizations: Transportability and calibration\par}
+\medskip
+{\small Nazmul Huda, Iftekhar Ahmed, Md Zahidul Islam, Md Mahfuzul Haque, Prime Biswajit Barua, Arijit Barua, and Md. Zidan Talukder\par}
+\end{center}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+
+\section{Feature-construction details}
+
+This Supplement provides implementation details and supporting evidence for the primary $S+C+M+O^{*}$ versus $S+C+M$ comparison across six organ procurement organizations (OPOs). Cohort selection, retrospective landmark eligibility, formal feature definitions, and performance metrics are described in the main article's Materials and Methods. Throughout, Ref. denotes $S+C+M$ and Aug. denotes $S+C+M+O^{*}$.
+
+Table~\ref{tab:s-representations} summarizes the constructed information blocks before fold-specific filtering and encoding. Pathway indicators are one only when the corresponding event is recorded by the active landmark; hours-since values are missing otherwise. Measurement-level process summaries require a nonmissing normalized measurement name and use eligible timestamped events even when numeric content cannot be parsed. Unparsable numeric values are excluded from content summaries.
+
+For a single eligible event, observation span is zero; without an event, frequency is zero and recency and span remain missing before training-partition imputation. With a single usable numeric value, standard deviation and slope are missing; slope requires at least two usable observations at distinct timestamps. These summaries retain limited process information in $C$, so the contrast measures $O^{*}$ beyond the implemented reference.
+
+Culture and serology use the latest normalized categorical result. Recognized culture tokens map to positive, negative, or indeterminate; serology additionally includes invalid, pending, unknown, and not-done. Unrecognized nonmissing tokens are retained as ``other''.
+
+\begin{table}[!htbp]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Final information representations.}
+\label{tab:s-representations}
+\tablebodyfont
+\begin{tabularx}{\textwidth}{lYrr}
+\toprule
+Block & Definition & Constructed variables & Cumulative variables \\
+\midrule
+$S$ & Baseline and pathway state & 10 & 10 \\
+$C$ & Observed clinical content summaries & 613 & 623 \\
+$M$ & Binary measurement-presence indicators (129 measurement level + 7 modality level) & 136 & 759 \\
+$O^{*}$ & Frequency, recency, observation span, and referral-relative timing & 394 & 1,153 \\
+\bottomrule
+\end{tabularx}
+\begin{flushleft}\tablefootnotefont
+The term nonredundant refers narrowly to removal of seven modality-diversity counts that were exact deterministic sums of the corresponding measurement-presence indicators. It does not imply statistical or causal independence of $O^{*}$ from $M$ or $C$.
+\end{flushleft}
+\end{table}
+
+\section{Model-development specification}
+
+Table~\ref{tab:s-model-protocol} gives the candidate models, selection rules, and final refit settings. Training-partition feature filtering, imputation, encoding, and MLP scaling follow the main Methods and are repeated independently within each inner split and outer development refit. Each representation is developed separately, with the outer target excluded from all fitting.
+
+For the MLP, ReLU follows each hidden linear layer and dropout follows each ReLU. The output is a single logit, with sigmoid applied for probability inference. Per-example binary cross-entropy-with-logits losses are multiplied by OPO-balanced weights and normalized by their sum within each batch.
+
+\begin{table}[!htbp]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Supported model-development specification used for the final representation comparisons.}
+\label{tab:s-model-protocol}
+\tablebodyfont
+\begin{tabularx}{\textwidth}{p{0.25\textwidth}Y}
+\toprule
+Component & Final specification \\
+\midrule
+Outer evaluation & Six leave-one-OPO-out target folds; the target OPO excluded from development. \\
+Inner selection & Each of the five development OPOs held out once; selection by mean held-out-OPO average precision. \\
+Development weighting & Inverse OPO-frequency weights normalized to mean 1. \\
+XGBoost candidates & Depth 4 or 5; learning rate 0.05; min child weight 10; subsample 0.85; column subsample 0.75; L1 0.1; L2 3.0. \\
+XGBoost training & Up to 1,000 boosting rounds; native XGBoost \texttt{aucpr} early stopping with patience 40. Candidate selection and reported discrimination use scikit-learn average precision. Final outer refit length is the median selected inner-fold best iteration. \\
+MLP candidates & [256,128], dropout 0.20, learning rate $10^{-3}$; or [512,256], dropout 0.30, learning rate $5\times10^{-4}$; weight decay $10^{-4}$ for both. \\
+MLP optimization & ReLU, AdamW, weighted BCE-with-logits, training-partition StandardScaler, batch size 4096, maximum 60 epochs, AP early stopping (patience 8, minimum improvement $10^{-5}$), gradient-norm clipping 5.0. \\
+Final refits & Seeds 20260816, 20261103, and 20270117; arithmetic mean of predicted probabilities before evaluation. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Paired uncertainty}
+
+Table~\ref{tab:s-bootstrap} compares the primary unrestricted paired referral-level bootstrap with outcome-stratified resampling. Both use 1,000 resamples and percentile 95\% intervals; identical sampled indices are applied to the two prediction vectors. The stratified analysis resamples positive and negative referrals separately. Intervals quantify target-sample variation conditional on fitted predictions and exclude model-development uncertainty. Because outer development sets overlap, cross-OPO dispersion summaries are descriptive.
+
+\begin{table}[!htbp]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Paired target-sample bootstrap sensitivity for the primary XGBoost $\Delta$AP.}
+\label{tab:s-bootstrap}
+\tablebodyfont
+\begin{tabular}{lrr}
+\toprule
+OPO & Unrestricted 95\% interval & Outcome-stratified 95\% interval \\
+\midrule
+OPO1 & [+0.0099, +0.0221] & [+0.0092, +0.0217] \\
+OPO2 & [-0.0038, +0.0119] & [-0.0043, +0.0125] \\
+OPO3 & [-0.0139, +0.0085] & [-0.0128, +0.0083] \\
+OPO4 & [+0.0091, +0.0276] & [+0.0092, +0.0278] \\
+OPO5 & [-0.0009, +0.0183] & [-0.0006, +0.0182] \\
+OPO6 & [-0.0029, +0.0154] & [-0.0030, +0.0156] \\
+\bottomrule
+\end{tabular}
+\begin{flushleft}\tablefootnotefont
+Both methods used 1,000 shared-index resamples within each target OPO. These intervals condition on the fitted predictions and do not include development or model-selection uncertainty.
+\end{flushleft}
+\end{table}
+
+\section{Calibration and development-only recalibration}
+
+Table~\ref{tab:s-calibration-full} supplements the main calibration results with bootstrap intervals, the jointly estimated logistic intercept, and Brier scores. Calibration-in-the-large (CITL) fixes the prediction-logit coefficient at one; its numerical implementation solves for the intercept that makes mean recalibrated probability equal target prevalence. The joint intercept is estimated alongside calibration slope and is distinct from CITL.
+
+
+\begin{sidewaystable}[p]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Full calibration diagnostics for the recorded transplantation probability for both primary XGBoost representations.}
+\label{tab:s-calibration-full}
+\tablebodyfont
+\begin{tabular}{llrrrrrr}
+\toprule
+OPO & Representation & Mean probability & O/E & CITL (95\% interval) & Joint intercept & Slope (95\% interval) & Brier \\
+\midrule
+OPO1 & Ref. & 0.0997 & 0.80 & -0.383 [-0.434, -0.338] & -0.199 & 1.252 [1.207, 1.301] & 0.0440 \\
+OPO1 & Aug. & 0.0963 & 0.83 & -0.337 [-0.387, -0.287] & -0.191 & 1.204 [1.159, 1.251] & 0.0424 \\
+OPO2 & Ref. & 0.0385 & 1.36 & +0.538 [+0.463, +0.621] & +1.748 & 1.609 [1.501, 1.729] & 0.0237 \\
+OPO2 & Aug. & 0.0377 & 1.39 & +0.585 [+0.501, +0.659] & +1.759 & 1.568 [1.473, 1.685] & 0.0236 \\
+OPO3 & Ref. & 0.0690 & 0.69 & -0.641 [-0.736, -0.545] & -0.452 & 1.263 [1.188, 1.344] & 0.0267 \\
+OPO3 & Aug. & 0.0739 & 0.64 & -0.758 [-0.852, -0.667] & -0.592 & 1.278 [1.201, 1.366] & 0.0275 \\
+OPO4 & Ref. & 0.0097 & 6.94 & +2.294 [+2.247, +2.345] & +1.855 & 0.889 [0.861, 0.915] & 0.0623 \\
+OPO4 & Aug. & 0.0084 & 7.98 & +2.445 [+2.391, +2.493] & +2.148 & 0.928 [0.902, 0.958] & 0.0627 \\
+OPO5 & Ref. & 0.0620 & 1.54 & +0.644 [+0.584, +0.707] & +0.834 & 1.104 [1.059, 1.156] & 0.0622 \\
+OPO5 & Aug. & 0.0564 & 1.70 & +0.783 [+0.718, +0.846] & +1.020 & 1.120 [1.075, 1.170] & 0.0631 \\
+OPO6 & Ref. & 0.0676 & 0.77 & -0.604 [-0.692, -0.512] & -0.618 & 0.812 [0.782, 0.846] & 0.0318 \\
+OPO6 & Aug. & 0.0696 & 0.75 & -0.684 [-0.768, -0.592] & -0.676 & 0.809 [0.778, 0.844] & 0.0318 \\
+\bottomrule
+\end{tabular}
+\begin{flushleft}\tablefootnotefont
+O/E = observed label prevalence divided by mean predicted probability. Intervals are paired target-sample bootstrap intervals conditional on fitted models. CITL fixes the prediction-logit coefficient at 1. The joint intercept is the intercept from two-parameter logistic recalibration and should not be interpreted as CITL. Because ORCHID does not establish a common post-landmark outcome horizon, these are calibration diagnostics for the recorded binary transplantation label rather than fixed-horizon risk estimates.
+\end{flushleft}
+\end{sidewaystable}
+
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{supporting_figures/FigS1_calibration_curves.pdf}
+\caption{Quantile calibration curves by held-out OPO for the reference and augmented XGBoost representations. Within each OPO and representation, predictions are grouped into up to 10 equal-frequency bins; observed recorded-transplantation frequency is plotted against mean predicted probability. The curves are target-domain diagnostics for the recorded binary outcome.}
+\label{fig:s-calibration-curves}
+\end{figure}
+
+Development-only Platt recalibration pools the selected model's inner held-out predictions from the five development OPOs. The logistic mapping is fitted without OPO-balancing weights and applied unchanged to the outer target, whose labels enter only evaluation. Thus, the mapping reflects the natural referral-weighted development mixture while the underlying predictive models remain domain balanced (Table~\ref{tab:s-dev-recal}).
+
+
+\begin{sidewaystable}[p]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Target-blind development-only Platt recalibration sensitivity.}
+\label{tab:s-dev-recal}
+\tablebodyfont
+\begin{tabular}{llrrrrrrr}
+\toprule
+OPO & Rep. & Observed & Mean probability before & Mean probability after & CITL before & CITL after & Slope before & Slope after \\
+\midrule
+OPO1 & Ref. & 0.0795 & 0.0997 & 0.0995 & -0.383 & -0.390 & 1.252 & 1.181 \\
+OPO1 & Aug. & 0.0795 & 0.0963 & 0.0959 & -0.337 & -0.331 & 1.204 & 1.195 \\
+OPO2 & Ref. & 0.0524 & 0.0385 & 0.0416 & +0.538 & +0.409 & 1.609 & 1.594 \\
+OPO2 & Aug. & 0.0524 & 0.0377 & 0.0550 & +0.585 & -0.071 & 1.568 & 2.124 \\
+OPO3 & Ref. & 0.0473 & 0.0690 & 0.0641 & -0.641 & -0.486 & 1.263 & 1.356 \\
+OPO3 & Aug. & 0.0473 & 0.0739 & 0.0821 & -0.758 & -0.768 & 1.278 & 1.842 \\
+OPO4 & Ref. & 0.0673 & 0.0097 & 0.0084 & +2.294 & +2.454 & 0.889 & 0.885 \\
+OPO4 & Aug. & 0.0673 & 0.0084 & 0.0075 & +2.445 & +2.574 & 0.928 & 0.929 \\
+OPO5 & Ref. & 0.0958 & 0.0620 & 0.0624 & +0.644 & +0.619 & 1.104 & 1.177 \\
+OPO5 & Aug. & 0.0958 & 0.0564 & 0.0706 & +0.783 & +0.396 & 1.120 & 1.687 \\
+OPO6 & Ref. & 0.0524 & 0.0676 & 0.0686 & -0.604 & -0.501 & 0.812 & 1.150 \\
+OPO6 & Aug. & 0.0524 & 0.0696 & 0.0710 & -0.684 & -0.572 & 0.809 & 1.167 \\
+\bottomrule
+\end{tabular}
+\begin{flushleft}\tablefootnotefont
+The recalibrator was estimated without OPO-balancing weights from pooled referral-level development-OPO inner out-of-fold predictions, so the calibration mapping reflects the natural development referral mixture. It was applied unchanged to the target OPO, and target labels were used only for evaluation. The underlying predictive models remained domain-balanced. Effects were heterogeneous and severe OPO4 underprediction persisted.
+\end{flushleft}
+\end{sidewaystable}
+
+
+\section{Learner, landmark, and pathway sensitivity}
+
+Table~\ref{tab:s-learner-summary} summarizes the primary representation contrast for XGBoost and the MLP. Table~\ref{tab:s-landmarks} provides OPO-specific results at the retrospective 0 h, +3 h, and +6 h landmarks; risk sets differ slightly because procurement eligibility changes with the landmark. Table~\ref{tab:s-pathway} reports exclusion of approached-by-landmark, hours since approach, authorized-by-landmark, and hours since authorization from $S$.
+
+\begin{table}[!htbp]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Learner-family summary for the same $S+C+M$ versus $S+C+M+O^{*}$ contrast.}
+\label{tab:s-learner-summary}
+\tablebodyfont
+\begin{tabular}{lrrrrr}
+\toprule
+Learner & Reference AP & Augmented AP & Mean $\Delta$AP & Range & Positive OPOs \\
+\midrule
+XGBoost & 0.5970 & 0.6053 & +0.00836 & -0.0022 to +0.0183 & 5/6 \\
+MLP & 0.5674 & 0.5740 & +0.00654 & -0.0072 to +0.0170 & 5/6 \\
+\bottomrule
+\end{tabular}
+\begin{flushleft}\tablefootnotefont
+Descriptive cross-OPO intervals for the mean effects were [0.00037, 0.01635] for XGBoost and [$-0.00263$, 0.01570] for the MLP. These are supporting domain summaries, not evidence of learner equivalence.
+\end{flushleft}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Held-out-OPO landmark sensitivity.}
+\label{tab:s-landmarks}
+\tablebodyfont
+\begin{tabular}{rlrrrr}
+\toprule
+Landmark, h & OPO & $N$ & Reference AP & Augmented AP & $\Delta$AP \\
+\midrule
+0 & OPO1 & 32,147 & 0.5768 & 0.5979 & +0.0211 \\
+0 & OPO2 & 16,144 & 0.6886 & 0.7038 & +0.0152 \\
+0 & OPO3 & 12,516 & 0.5278 & 0.5312 & +0.0035 \\
+0 & OPO4 & 33,640 & 0.3058 & 0.3053 & -0.0005 \\
+0 & OPO5 & 15,738 & 0.4539 & 0.4490 & -0.0049 \\
+0 & OPO6 & 22,914 & 0.5309 & 0.5338 & +0.0029 \\
+3 & OPO1 & 32,147 & 0.6028 & 0.6160 & +0.0132 \\
+3 & OPO2 & 16,144 & 0.7714 & 0.7686 & -0.0027 \\
+3 & OPO3 & 12,516 & 0.5857 & 0.5902 & +0.0044 \\
+3 & OPO4 & 33,640 & 0.3153 & 0.3206 & +0.0053 \\
+3 & OPO5 & 15,738 & 0.5082 & 0.5058 & -0.0024 \\
+3 & OPO6 & 22,914 & 0.5868 & 0.5993 & +0.0125 \\
+6 & OPO1 & 32,147 & 0.6344 & 0.6501 & +0.0157 \\
+6 & OPO2 & 16,144 & 0.8020 & 0.8057 & +0.0037 \\
+6 & OPO3 & 12,515 & 0.6349 & 0.6327 & -0.0022 \\
+6 & OPO4 & 33,640 & 0.3259 & 0.3442 & +0.0183 \\
+6 & OPO5 & 15,736 & 0.5579 & 0.5665 & +0.0086 \\
+6 & OPO6 & 22,913 & 0.6267 & 0.6328 & +0.0061 \\
+\bottomrule
+\end{tabular}
+\begin{flushleft}\tablefootnotefont
+Risk sets vary slightly across these retrospective timestamp-based landmarks because procurement eligibility changes over time. Mean $\Delta$AP was +0.00623 at 0 h, +0.00505 at +3 h, and +0.00836 at +6 h; the sequence is not monotonic.
+\end{flushleft}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Primary representation contrast after excluding proximal approach/authorization variables from the baseline/pathway block.}
+\label{tab:s-pathway}
+\tablebodyfont
+\begin{tabular}{lrrr}
+\toprule
+OPO & Reference AP & Augmented AP & $\Delta$AP \\
+\midrule
+OPO1 & 0.6403 & 0.6530 & +0.0127 \\
+OPO2 & 0.8022 & 0.8052 & +0.0029 \\
+OPO3 & 0.6453 & 0.6409 & -0.0044 \\
+OPO4 & 0.3245 & 0.3338 & +0.0092 \\
+OPO5 & 0.5303 & 0.5475 & +0.0172 \\
+OPO6 & 0.6133 & 0.6301 & +0.0167 \\
+\midrule
+OPO mean & -- & -- & +0.0091 \\
+\bottomrule
+\end{tabular}
+\begin{flushleft}\tablefootnotefont
+Five of six OPO-specific effects were positive. The descriptive cross-OPO interval was [+0.0002, +0.0180]. Dashes indicate that only the mean paired contrast, rather than a pooled macro AP, is reported for the summary row.
+\end{flushleft}
+\end{table}
+
+\section{Observation environments and organization-associated information}
+
+\subsection{Target observation environments}
+
+Table~\ref{tab:s-modality} and Figure~\ref{fig:s-environment} characterize the primary $-48$ h to +6 h observation window. Modality availability is the percentage of referrals with at least one eligible event in that modality. These descriptive summaries contextualize target heterogeneity and were not used for model fitting or selection.
+
+\begin{table}[!htbp]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Modality availability in the primary observation window (percent of referrals with at least one eligible event).}
+\label{tab:s-modality}
+\tablebodyfont
+\begin{tabular}{lrrrrrrr}
+\toprule
+OPO & ABG & CBC & Chemistry & Hemodynamics & Fluid & Culture & Serology \\
+\midrule
+OPO1 & 44.6 & 53.0 & 51.0 & 5.7 & 5.7 & 10.8 & 0.0 \\
+OPO2 & 5.5 & 57.2 & 44.5 & 0.8 & 0.8 & 3.4 & 0.0 \\
+OPO3 & 35.4 & 53.1 & 56.2 & 3.1 & 2.7 & 11.5 & 0.0 \\
+OPO4 & 29.3 & 52.2 & 36.0 & 0.0 & 0.0 & 0.0 & 1.0 \\
+OPO5 & 50.3 & 61.6 & 65.1 & 2.5 & 6.6 & 0.0 & 1.6 \\
+OPO6 & 15.4 & 17.1 & 17.1 & 8.1 & 8.8 & 8.4 & 0.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{supporting_figures/FigS2_observation_environments.pdf}
+\caption{Observation environments across OPOs. The panels summarize modality availability, measurement-event burden, and the fraction of referrals with no eligible events in the primary $-48$ h to +6 h observation window. These summaries describe target-domain observation environments and were not used for model fitting or selection.}
+\label{fig:s-environment}
+\end{figure}
+
+\subsection{Fixed linear OPO-identification probe}
+
+The six-class probe predicts OPO identity rather than transplantation. Five stratified folds use shuffling and seed 20260816. Training-partition preprocessing includes numeric scaling. The scikit-learn \texttt{SGDClassifier} uses logistic loss, $L_2$ penalty, $\alpha=10^{-4}$, maximum 1,500 iterations, tolerance $10^{-3}$, balanced class weights, averaged stochastic gradient descent, and seed 20260816. Held-out predictions are pooled for balanced accuracy and macro-F1 (Table~\ref{tab:s-identity}). The probe is exploratory and descriptive; organization-associated structure can reflect software, documentation, workflow, staffing, referral sources, case mix, or testing practice.
+
+\begin{table}[!htbp]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Fixed linear OPO-identification probe.}
+\label{tab:s-identity}
+\tablebodyfont
+\begin{tabular}{lrr}
+\toprule
+Representation & Balanced accuracy & Macro F1 \\
+\midrule
+$S+C$ & 0.4351 & -- \\
+$S+C+M$ & 0.5500 & -- \\
+$O^{*}$ alone & 0.5167 & 0.5266 \\
+$S+C+O^{*}$ & 0.5500 & 0.5616 \\
+$S+C+M+O^{*}$ & 0.5509 & 0.5654 \\
+\bottomrule
+\end{tabular}
+\begin{flushleft}\tablefootnotefont
+Chance balanced accuracy is 0.1667. Adding $O^{*}$ to $S+C$ increased balanced accuracy by 0.1149, whereas adding it after $M$ increased accuracy by 0.0010. The standalone reference implementation is part of the reproducibility materials.
+\end{flushleft}
+\end{table}
+
+\Needspace{4\baselineskip}
+\subsection{Source-year context}
+
+Because ORCHID shifts patient dates, the audit uses the source \texttt{referral\_year} field. Figure~\ref{fig:s-year} summarizes referral volume, recorded transplantation frequency, zero-event fraction, and median eligible-event burden by OPO and source year. The full numerical audit is supplied as \textbf{Supplementary Data S1} (CSV).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{supporting_figures/FigS3_source_year_audit.pdf}
+\caption{OPO-by-source-referral-year descriptive audit. Calendar year is defined by the source \texttt{referral\_year} field. Panels summarize referral volume, recorded transplantation frequency, zero-event fraction, and measurement-event burden to provide temporal context; these summaries were not used for model fitting or selection.}
+\label{fig:s-year}
+\end{figure}
+
+\section{\texorpdfstring{Exact-$M$}{Exact-M} correspondence perturbation}
+
+\subsection{Null construction and fitting}
+
+The null reassigns complete $O^{*}$ rows jointly within the same OPO and identical complete 136-dimensional binary $M$ signature. Only referrals in non-singleton blocks are eligible. Joint reassignment preserves the internal structure of each process row and exact coarse measurement presence while disrupting its correspondence with the referral's $S$, $C$, and outcome. Since $S$ and $C$ are outside the matching rule, a reassigned process history can be paired with clinical content that did not originally accompany it; this is a constrained correspondence perturbation rather than a causal decomposition.
+
+For each held-out OPO and each of 50 repeats, one reassignment is reused across all three prespecified XGBoost seeds. The selected augmented-model specification and final training length remain fixed across observed and null fits. Probabilities are averaged across seeds before AP is calculated, matching the observed ensemble.
+
+\subsection{Block diagnostics and results}
+
+Table~\ref{tab:s-exactm-blocks} reports block sizes and eligibility, and Table~\ref{tab:s-exactm-effects} reports the observed-minus-null contrast. Eligibility does not guarantee that a referral receives a different $O^{*}$ vector. The contrast is secondary correspondence evidence rather than a decomposition of the primary $\Delta$AP.
+
+\begin{table}[!htbp]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Held-out exact-$M$ block-size and exchangeability summary.}
+\label{tab:s-exactm-blocks}
+\tablebodyfont
+\begin{tabular}{lrrrrrr}
+\toprule
+OPO & Rows & Exact-$M$ blocks & Singleton rows & Exchangeable, \% & Median block & Max block \\
+\midrule
+OPO1 & 32,147 & 11,234 & 9,900 & 69.2 & 1 & 14,328 \\
+OPO2 & 16,144 & 3,139 & 2,421 & 85.0 & 1 & 6,723 \\
+OPO3 & 12,515 & 5,367 & 4,774 & 61.9 & 1 & 5,355 \\
+OPO4 & 33,640 & 584 & 333 & 99.0 & 1 & 15,566 \\
+OPO5 & 15,736 & 5,235 & 4,266 & 72.9 & 1 & 5,340 \\
+OPO6 & 22,913 & 3,630 & 3,457 & 84.9 & 1 & 18,843 \\
+\bottomrule
+\end{tabular}
+\begin{flushleft}\tablefootnotefont
+Exchangeable denotes membership in a non-singleton complete measurement-presence block.
+\end{flushleft}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Three-seed exact-$M$ correspondence perturbation by held-out OPO.}
+\label{tab:s-exactm-effects}
+\tablebodyfont
+\begin{tabular}{lrrrr}
+\toprule
+OPO & Observed AP & Null mean AP & Observed - null & Exchangeable, \% \\
+\midrule
+OPO1 & 0.6501 & 0.6438 & +0.0063 & 69.2 \\
+OPO2 & 0.8057 & 0.8094 & -0.0037 & 85.0 \\
+OPO3 & 0.6327 & 0.6334 & -0.0007 & 61.9 \\
+OPO4 & 0.3442 & 0.3283 & +0.0159 & 99.0 \\
+OPO5 & 0.5665 & 0.5566 & +0.0099 & 72.9 \\
+OPO6 & 0.6328 & 0.6316 & +0.0012 & 84.9 \\
+\midrule
+OPO mean & -- & -- & +0.0048 & 78.8 \\
+\bottomrule
+\end{tabular}
+\begin{flushleft}\tablefootnotefont
+Null mean AP averages 50 repeats per OPO. Mean observed-minus-null AP was +0.00482, with positive contrasts in four of six OPOs. The descriptive cross-OPO interval was [-0.0028, +0.0125].
+\end{flushleft}
+\end{table}
+
+\section{Outcome audit and computational reproducibility}
+
+Table~\ref{tab:s-outcome} documents recognized outcome tokens and final endpoint counts. Calibration throughout refers to the recorded binary transplantation outcome; ORCHID does not establish a common post-landmark ascertainment horizon.
+
+\begin{table}[!htbp]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Outcome-token and endpoint audit.}
+\label{tab:s-outcome}
+\tablebodyfont
+\begin{tabular}{lrrrrr}
+\toprule
+Field & Rows & Positive & Negative & Missing/blank & Unrecognized \\
+\midrule
+procured & 133,101 & 9,502 & 123,599 & 0 & 0 \\
+transplanted & 133,101 & 8,972 & 124,129 & 0 & 0 \\
+Primary +6 h risk set & 133,095 & 8,968 & 124,127 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\begin{flushleft}\tablefootnotefont
+This audit establishes encoding completeness in the supplied fields; it does not establish a common longitudinal follow-up horizon or absence of outcome misclassification.
+\end{flushleft}
+\end{table}
+
+\Needspace{4\baselineskip}
+\subsection{Reproducibility materials}
+
+We have made the analysis notebook available at \url{https://github.com/nazzmullxd/Paper-ID--04-} and study-related derived result files at \url{https://www.kaggle.com/datasets/nazzmullxdxd/orchid-ml-result/data}. Table~\ref{tab:s-software} documents the recorded software environment. Access to the underlying restricted ORCHID records remains subject to PhysioNet's data-use requirements.
+
+\begin{table}[!htbp]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Recorded software environment for the final analysis artifacts.}
+\label{tab:s-software}
+\tablebodyfont
+\begin{tabularx}{\textwidth}{Yr}
+\toprule
+Package & Version \\
+\midrule
+python & 3.12.13 \\
+numpy & 2.0.2 \\
+pandas & 2.3.3 \\
+scikit-learn & 1.6.1 \\
+xgboost & 3.2.0 \\
+scipy & 1.16.3 \\
+torch & 2.10.0+cu128 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}

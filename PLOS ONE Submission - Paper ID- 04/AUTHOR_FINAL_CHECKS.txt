@@ -1,0 +1,8 @@
+AUTHOR CHECKS BEFORE PRESSING SUBMIT
+
+1. Confirm all 7 authors approve the final manuscript, order, and contributions.
+2. Confirm with your institution whether the secondary use of this restricted-access de-identified dataset is considered outside human-subjects review or exempt; PLOS might require a detailed explanation or documentary evidence. 'Secondary analysis' alone is not sufficient reason for exemption.
+3. Confirm that the Kaggle dataset contains only outputs permitted under ORCHID's PhysioNet restricted health data license and data use agreement, and permits replication of the publication findings to the extent possible.
+4. Confirm whether a protocol was prepared/registered and whether patients/public were involved. The attached TRIPOD+AI checklist flags these as NR until confirmed.
+5. Ensure the submission portal's author details, funding, ethics, availability and COI fields match the manuscript.
+6. Verify ORCID is entered in corresponding author's PLOS submission-system profile.

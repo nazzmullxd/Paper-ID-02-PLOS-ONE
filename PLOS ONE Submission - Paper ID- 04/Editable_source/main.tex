@@ -1,0 +1,626 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.92in,includeheadfoot]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{needspace}
+\usepackage{placeins}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{setspace}
+\usepackage{lineno}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{}
+\fancyhead[R]{}
+\fancyfoot[C]{\small \thepage}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\parskip}{0.1em}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.13}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\dAP}{\Delta\mathrm{AP}}
+\newcommand{\SCM}{S+C+M}
+\newcommand{\SCMO}{S+C+M+O^{*}}
+\newcommand{\tablebodyfont}{\small}
+\newcommand{\tablefootnotefont}{\footnotesize}
+\newcommand{\figlegend}[2]{%
+ \par\medskip\noindent\refstepcounter{figure}\label{#1}%
+ \textbf{Fig \thefigure.}~#2\par\smallskip}
+\captionsetup[table]{font=small,labelfont=bf,skip=6pt,position=top}
+\setlist[itemize]{itemsep=2pt,topsep=4pt}
+\raggedbottom
+\begin{document}
+\doublespacing
+\hypersetup{pdftitle={Measurement frequency and timing in predicting recorded transplantation across organ procurement organizations: Transportability and calibration},pdfauthor={Nazmul Huda and colleagues}}
+\begin{center}
+{\Large\bfseries Measurement frequency and timing in predicting recorded transplantation across organ procurement organizations: Transportability and calibration\par}
+\vspace{8pt}
+{\small\textbf{Short title:} Measurement-process transportability across organ procurement organizations\par}
+\vspace{11pt}
+{\normalsize Nazmul Huda$^{1,*}$, Iftekhar Ahmed$^1$, Md Zahidul Islam$^1$, Md Mahfuzul Haque$^1$, Prime Biswajit Barua$^1$, Arijit Barua$^2$, Md. Zidan Talukder$^1$\par}
+\vspace{10pt}
+{\small $^1$Department of Computer Science and Engineering, IUBAT---International University of Business Agriculture and Technology, Dhaka, Bangladesh\par}
+{\small $^2$Department of Computer Science and Engineering, American International University-Bangladesh, Dhaka, Bangladesh\par}
+\vspace{5pt}
+{\small $^*$Corresponding author: \href{mailto:23203097@iubat.edu}{23203097@iubat.edu}; ORCID: \href{https://orcid.org/0009-0002-4945-7418}{0009-0002-4945-7418}\par}
+\end{center}
+\vspace{6pt}
+\linenumbers
+\noindent\textbf{Abstract}\par
+Clinical observation patterns may carry information beyond recorded values, but variation in testing and documentation practices may limit transport across organ procurement organizations (OPOs). Using the Organ Retrieval and Collection of Health Information for Donation (ORCHID) resource, we evaluated whether measurement frequency, recency, observation span, and referral-relative timing add predictive information beyond baseline/pathway state, clinical content, and binary measurement presence, and whether gains in discrimination are accompanied by stable calibration. We analyzed 133,095 referrals using data from 48~h before referral through a +6~h post-referral landmark under nested leave-one-OPO-out cross-validation, with XGBoost as the primary learner and a multilayer perceptron for learner-family robustness. Unweighted mean average precision (AP) across OPOs increased from 0.5970 to 0.6053, with mean within-OPO $\Delta$AP of +0.00836 (range, $-0.00218$ to +0.01828) and a similar multilayer perceptron increment (+0.00654). A linear OPO-identification probe suggested that binary measurement presence already encoded substantial organization-associated structure; an exploratory correspondence perturbation suggested a smaller, heterogeneous contribution of referral-specific timing patterns. Calibration varied substantially across OPOs: in OPO4, $\Delta$AP was +0.0183, yet recorded transplantation prevalence was 6.73\% versus a mean prediction of 0.84\% (observed-to-expected ratio, 7.98; calibration-in-the-large, 2.44), which development-only recalibration did not resolve. Richer timing descriptors therefore added a modest and heterogeneous ranking increment beyond binary measurement presence; the retrospective results did not demonstrate prospective deployability or stable cross-OPO probability calibration.\par\medskip
+\noindent\textbf{Keywords:} informative observation, health information systems, transportability, calibration, clinical prediction, organ procurement\par\bigskip
+
+
+\section{Introduction}
+Organ procurement organizations (OPOs) evaluate referrals for potential organ donation using clinical information that accumulates before and after referral\cite{rosenthal2026opo}. Although OPOs share a common objective, referral criteria, notification timeframes, and donor-management practices vary across organizations\cite{selck2008opo,ream2018opo,casey2026referral}. A prediction model may therefore learn not only from a patient's recorded clinical state, but also from how that state is observed and documented. The Organ Retrieval and Collection of Health Information for Donation (ORCHID) resource provides referral-level and longitudinal clinical-event data from six OPOs with a recorded downstream transplantation outcome\cite{adam2026orchid}. Prior machine-learning studies in organ donation have focused mainly on donor selection, organ yield, and donor identification\cite{tanchip2024opo,marrero2021yield,sauthier2023donors}, leaving the predictive role and cross-organizational behavior of the observation process less well characterized.
+
+Routinely collected clinical data reflect both the patient's evolving state and the behavior of the healthcare system observing that patient. A laboratory value may be informative through its numerical content, but whether, when, and how often it is obtained can also carry information. These patterns may reflect disease severity and clinician concern while also depending on pathway state, local protocols, documentation, and information-system design. Dependence between patient state and whether or how observations occur has been described as informative presence, informative observation, and informative missingness\cite{sisk2021informative,agniel2018ehr,groenwold2020missing,tan2023informative}.
+
+A common way to represent this information is to encode whether a variable was measured. Missingness or measurement-presence indicators can be predictive because ``not measured'' may itself contain clinical or operational information\cite{sisk2021informative,groenwold2020missing,sun2024informative}. Binary presence, however, compresses distinct observation histories into the same indicator: a measurement obtained once and one obtained repeatedly are both marked present, as are recent and stale observations. Process-oriented studies have therefore examined richer summaries such as measurement counts, recency, ordering behavior, and temporal patterns\cite{zhang2019labprocess,futoma2021generalization}. The relevant representation question is not simply whether observation presence is informative, but whether richer temporal and intensity descriptors add information once measurement presence is already explicitly represented.
+
+Because observation behavior depends partly on the healthcare environment, its predictive meaning may change across organizations. Prior work has shown that informative missingness and measurement indicators can vary across settings and influence generalization\cite{groenwold2020missing,futoma2021generalization,singh2021missingness,tan2023informative}, while recent cross-database work found that measurement-process features could improve discrimination while also being associated with greater domain shift and poorer external calibration\cite{yamamoto2026observationprocess}. Observation-process features may therefore contain useful patient-related information while simultaneously reflecting characteristics of the organization that generated the record.
+
+This creates two distinct questions during cross-organizational transfer. The first is whether richer process information improves ranking of referrals with versus without the recorded transplantation outcome. The second is whether predicted probabilities remain calibrated to observed outcome frequencies in the target organization. A model can preserve or improve ranking while systematically overpredicting or underpredicting probability after transfer. Discrimination and calibration therefore describe complementary aspects of transport and should be evaluated separately\cite{vancalster2019calibration,collins2024eval1,riley2024eval2,steyerberg2019cpm}.
+
+We therefore asked whether measurement frequency, recency, observation span, and referral-relative timing add transferable predictive information beyond baseline/pathway state, clinical content, and explicit binary measurement presence, and whether any ranking gain is accompanied by stable target-organization calibration.
+
+The main contributions of this study are:
+\begin{itemize}
+    \item \textbf{Presence-conditioned representation comparison:} testing richer observation-process descriptors after clinical content and explicit binary measurement presence are already represented.
+    \item \textbf{Cross-OPO transport evaluation:} evaluating the same representation contrast across six held-out organizations.
+    \item \textbf{Separate evaluation of ranking and probability transport:} assessing discrimination and calibration as distinct properties of transfer.
+\end{itemize}
+
+We hypothesized that richer frequency and timing descriptors would provide a modest positive increment in ranking beyond binary measurement presence, with the magnitude varying across OPOs, and that improved ranking would not necessarily imply stable target-OPO calibration. We tested this using leave-one-OPO-out development with XGBoost as the primary learner and complementary learner, landmark, workflow, recalibration, organization-identification, and correspondence analyses.
+
+\section{Materials and methods}
+
+We conducted a retrospective referral-level prediction study across six organ procurement organizations (OPOs) in the Organ Retrieval and Collection of Health Information for Donation (ORCHID) resource. Each OPO served once as an untouched target while the remaining five were used for organization-held-out model development. At the primary +6 h retrospective timestamp-based landmark, we compared baseline/pathway state, clinical content, and binary measurement presence ($S+C+M$) with the same representation augmented by measurement frequency, recency, observation span, and referral-relative timing ($S+C+M+O^{*}$). XGBoost was the primary learner, and discrimination and probability calibration were evaluated separately.
+
+
+\subsection{Data source, study design, and cohort}
+
+ORCHID version 2.1.1 (PhysioNet DOI: \url{https://doi.org/10.13026/rfeq-j318})\cite{adam2025orchidphysionet} contains referral-level data together with longitudinal arterial blood gas (ABG), complete blood count (CBC), chemistry, hemodynamic, fluid-balance, culture, and serology event tables from six OPOs\cite{adam2026orchid}. The unit of analysis was the referral, and referral time served as the temporal origin.
+
+Each OPO served once as an untouched outer target; the remaining five OPOs formed the development set. This organization-held-out strategy follows the logic of internal-external validation for evaluating heterogeneity and generalizability across clustered datasets\cite{takada2021internalexternal,dejong2021generalizable}. Within each outer fold, model selection used five inner splits, each leaving one development OPO out for validation and training on the other four. All fitted preprocessing, model selection, early stopping, final fitting, and recalibration were therefore based exclusively on development OPOs (Fig~\ref{fig:design}).
+
+\figlegend{fig:design}{Study design and information decomposition. The primary +6 h retrospective timestamp-based landmark uses a 48 h lookback and compares $\SCM$ with $\SCMO$. Each OPO is excluded from all model development in turn; the remaining five OPOs are used for organization-held-out model selection and final fitting.}
+
+The source referral table contained 133,101 unique referrals. One record in which transplantation was recorded without procurement was excluded as an outcome-hierarchy inconsistency, and five referrals already procured by the +6 h landmark were excluded from the primary risk set, leaving 133,095 referrals.
+
+
+
+
+
+\subsection{Prediction landmark, endpoint, and temporal availability}
+
+The primary prediction landmark was +6 h after referral. This was an analytical landmark defined by the timestamped retrospective record, not a demonstrated real-time prediction point. The endpoint was the binary \emph{recorded transplantation} label among referrals remaining at risk at that landmark; 8,968 referrals (6.74\%) had a positive label. Recorded transplantation reflects completion of a downstream pathway shaped by medical suitability, authorization, allocation, logistics, and organizational workflow. ORCHID does not provide a common post-landmark ascertainment horizon, so predicted probabilities and calibration metrics refer to this recorded binary outcome rather than a common fixed-horizon risk (Table S13 in S1 File).
+
+The primary observation window extended from 48 h before referral through +6 h after referral. The 0 h, +3 h, and +6 h analyses were retrospective timestamp-based landmarks: records were eligible according to their recorded timestamps, although real-time visibility may differ for delayed laboratory results or retrospectively entered workflow events\cite{matheny2025leakage}. Earlier 0 h and +3 h analyses repeated the same representation comparison. Because ORCHID shifts patient dates, descriptive calendar-time analyses used the source \texttt{referral\_year} field.
+
+Table~\ref{tab:availability} summarizes the information classes and their temporal interpretation.
+
+\begin{table}[H]\begin{singlespace}
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Feature-availability audit and temporal interpretation.}
+\label{tab:availability}
+\tablebodyfont
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.19\textwidth}YY}
+\toprule
+Information class & Examples in this study & Availability / interpretation boundary \\
+\midrule
+Patient and clinical content &
+Age, demographics, numeric laboratory/hemodynamic summaries, latest culture/serology result &
+Constructed from records timestamped by the active landmark. Real-time visibility may lag the recorded timestamp for some laboratory/culture results or retrospectively entered documentation. \\
+
+Observation process &
+Measurement presence, event frequency, recency, span, fraction of modality events before referral &
+Derived from the timestamp pattern itself. These variables can reflect patient trajectory and clinician response, but also local ordering, documentation, interfaces, and workflow. \\
+
+Workflow / pathway state &
+Brain death, approached, authorized, and hours since the corresponding event &
+Most directly tied to the organ-procurement pathway and potentially outcome-proximal. The pathway-exclusion sensitivity removes approach/authorization variables, and 0 h/+3 h analyses reduce reliance on post-referral accumulation. \\
+\bottomrule
+\end{tabularx}
+\end{singlespace}\end{table}
+
+
+\subsection{Event preparation and temporal eligibility}
+
+Feature construction used the seven longitudinal event tables. ABG, CBC, chemistry, culture, and serology used the recorded event timestamp; hemodynamic and fluid-balance records used event-end time. Exact duplicate rows defined by patient, timestamp, measurement name, and value/result were removed, and records with unparsable timestamps were excluded from landmark windows.
+
+Let $i$ index referrals, $r$ events, $k$ measurement types, $m$ modalities, and $L$ the active landmark. Relative event time was
+
+\[
+t^{\mathrm{rel}}_{ir}
+=
+t_{ir}-t^{\mathrm{referral}}_{i},
+\]
+
+and events were eligible when
+
+\[
+-48 \leq t^{\mathrm{rel}}_{ir} \leq L.
+\]
+
+Observation-process features used eligible timestamped events with an identified measurement name regardless of whether the recorded value could be parsed numerically; clinical-content summaries used usable values/results. Non-numeric values were excluded from numeric summaries. Culture and serology results were normalized to prespecified categorical vocabularies, with unrecognized nonmissing tokens retained as ``other.''
+
+
+\subsection{Information representations and formal feature definitions}
+
+Predictors were organized into four information blocks. The primary representation contrast was
+
+\[
+S+C+M+O^{*}
+\quad \text{versus} \quad
+S+C+M.
+\]
+
+\subsubsection*{\texorpdfstring{$S$}{S}: baseline and pathway state.}
+
+The 10 variables were age, an age-over-89 indicator, gender, race, and three landmarked pathway states---brain death, approached, and authorized---paired where applicable with hours since the corresponding event.
+
+\subsubsection*{\texorpdfstring{$C$}{C}: clinical content.}
+
+The $C$ block contained 613 constructed variables. For numeric measurements (ABG, CBC, chemistry, hemodynamic, and fluid balance), eligible usable values were summarized by latest value, minimum, maximum, mean, standard deviation, and a within-window linear slope when at least two usable values occurred at distinct timestamps. Culture and serology used the latest normalized categorical result for each measurement.
+
+Because standard deviation and slope require repeated usable measurements, $C$ retains limited observation-process information. Missing numeric summaries were median-imputed within the corresponding training partition without a separate missingness indicator; the primary contrast therefore estimates the incremental utility of $O^{*}$ beyond the implemented $S+C+M$ reference.
+
+\subsubsection*{\texorpdfstring{$M$}{M}: binary measurement presence.}
+
+For measurement $k$, define the eligible event-time set
+
+\[
+\mathcal{T}_{ik}(L)
+=
+\left\{
+t^{\mathrm{rel}}_{ir} :
+-48 \leq t^{\mathrm{rel}}_{ir}\leq L,\;
+r \text{ belongs to measurement } k
+\right\}.
+\]
+
+Binary measurement presence was
+
+\[
+M_{ik}(L)
+=
+\mathbb{I}
+\left\{
+|\mathcal{T}_{ik}(L)|>0
+\right\}.
+\]
+
+Thus, $M$ records whether a measurement occurred without distinguishing how often or when. The block contained 129 measurement-level indicators plus 7 modality-presence indicators, for 136 variables.
+
+\subsubsection*{\texorpdfstring{$O^{*}$}{O*}: richer observation process beyond binary presence.}
+
+Let
+
+\[
+n_{ik}(L)=|\mathcal{T}_{ik}(L)|.
+\]
+
+For measurements with $n_{ik}(L)>0$,
+
+\[
+\begin{aligned}
+F_{ik}(L)&=n_{ik}(L),\\
+R_{ik}(L)&=L-\max \mathcal{T}_{ik}(L),\\
+D_{ik}(L)&=\max \mathcal{T}_{ik}(L)-\min \mathcal{T}_{ik}(L).
+\end{aligned}
+\]
+
+These represent frequency, time since the most recent observation, and observation span, respectively. Larger $R_{ik}(L)$ denotes an older most-recent observation and larger $D_{ik}(L)$ a wider observation interval. For a single event, $D_{ik}(L)=0$; when no event was present, $F_{ik}(L)=0$ while recency and span remained missing before fold-specific imputation.
+
+For modality $m$, let $\mathcal{T}_{im}(L)$ denote all eligible event times in that modality. Referral-relative timing was
+
+\[
+Q_{im}(L)
+=
+\frac{
+\left|
+\left\{
+t\in\mathcal{T}_{im}(L):t<0
+\right\}
+\right|
+}{
+|\mathcal{T}_{im}(L)|
+},
+\]
+
+when at least one eligible modality event was present; $Q_{im}(L)$ is therefore the fraction of eligible modality activity occurring before referral.
+
+The $O^{*}$ block contained 129 frequencies, 129 recencies, 129 spans, and 7 modality timing variables, for 394 descriptors. The resulting dimensions were 623 for $S+C$, 759 for $S+C+M$, and 1,153 for $S+C+M+O^{*}$ before fold-specific filtering and encoding. Seven modality-diversity counts were excluded because they were deterministic sums of corresponding measurement-presence indicators. The final information representations are summarized in Table S1 in S1 File.
+
+
+\subsection{Fold-specific preprocessing and leakage control}
+
+All fitted preprocessing was estimated within the corresponding training partition. Numeric candidates were retained when nonmissing coverage was at least 0.2\% and more than one distinct nonmissing value was present, then median-imputed. Baseline categorical variables were mode-imputed and one-hot encoded, with unseen categories ignored at transformation. XGBoost used unstandardized values; numeric scaling for the multilayer perceptron (MLP) was fitted within the training partition. These operations were repeated independently within every inner split and final development refit, so feature retention, imputation, encoding, scaling, model selection, early stopping, and recalibration used no information from the outer target OPO.
+
+
+\subsection{Model development}
+
+\subsubsection*{Primary XGBoost model.}
+
+XGBoost was the primary learner\cite{chen2016xgboost}. For each outer target OPO and representation, two prespecified candidate configurations were evaluated by leaving each of the five development OPOs out once for inner validation. Native XGBoost area under the precision--recall curve (\texttt{aucpr}) controlled early stopping; candidate selection used the unweighted mean scikit-learn average precision (AP) across the five held-out development OPOs. The final boosting length was the median best iteration across inner folds. Complete candidate hyperparameters and training settings are provided in Table S2 in S1 File.
+
+The selected specification was refit on all five development OPOs using three prespecified seeds (20260816, 20261103, and 20270117), and the resulting target probability vectors were averaged before evaluation.
+
+Development referrals were weighted so that each development OPO contributed equal total weight. For referral $i$ from OPO $g$ containing $n_g$ development referrals,
+
+\[
+w_i^{\mathrm{raw}}=\frac{1}{n_g},
+\]
+
+after which weights were normalized to mean one. This defines a domain-balanced fitting objective; because it differs from the natural referral-frequency mixture of any individual target OPO, probability calibration was evaluated separately.
+
+\subsubsection*{MLP learner-family robustness.}
+
+An MLP repeated the same outer and inner OPO folds, representation comparison, OPO-balanced weighting, AP-based candidate selection, three-seed refitting, and probability averaging. Two prespecified architectures were compared with validation-AP early stopping; architecture and optimization details are reported in Table S2 in S1 File. The MLP was used to assess learner-family robustness of the representation contrast rather than to select an alternative primary learner.
+
+
+\subsection{Statistical analysis}
+
+\subsubsection*{Primary representation effect and discrimination.}
+
+Average precision (AP) was the primary discrimination metric and was interpreted in the context of target-OPO prevalence\cite{saito2015precisionrecall,mcdermott2024classimbalance}. For held-out target OPO $j$, the primary representation effect was
+
+\[
+\dAP_j
+=
+AP_{j,\SCMO}
+-
+AP_{j,\SCM}.
+\]
+
+Positive values indicate improved target-OPO ranking after addition of the richer observation-process descriptors.
+
+Because the study aimed to compare transport across settings rather than estimate performance in a referral-frequency-weighted deployment population, the principal cross-OPO summary was
+
+\[
+\overline{\dAP}
+=
+\frac{1}{6}
+\sum_{j=1}^{6}
+\dAP_j,
+\]
+
+giving each target organization equal weight. OPO-specific paired effects remained the primary display of heterogeneity.
+
+Area under the receiver operating characteristic curve (AUROC) and Brier score were secondary measures. For $n$ target referrals,
+
+\[
+\mathrm{Brier}
+=
+\frac{1}{n}
+\sum_{i=1}^{n}
+(\hat p_i-Y_i)^2,
+\]
+
+where $Y_i$ is the recorded transplantation outcome and $\hat p_i$ the ensemble-predicted probability.
+
+\subsubsection*{Paired uncertainty.}
+
+OPO-specific uncertainty in $\dAP_j$ was estimated with 1,000 paired referral-level bootstrap resamples. The same sampled referral indices were applied to both representation-specific prediction vectors, and the 2.5th and 97.5th percentiles defined the 95\% interval. An outcome-stratified paired bootstrap, resampling positive and negative referrals separately while preserving pairing, was used as a sensitivity analysis.
+
+These intervals quantify target-sample variation conditional on the fitted prediction vectors. Because the six outer development sets overlap, OPO-specific effects were not treated as independent replications; descriptive cross-OPO summaries are reported in the Supplement.
+
+\subsubsection*{Probability calibration and recalibration.}
+
+Calibration was evaluated separately within each held-out OPO using mean predicted probability, observed-to-expected ratio, calibration-in-the-large (CITL), calibration slope, and quantile calibration curves\cite{vancalster2019calibration}.
+
+The observed-to-expected ratio was
+
+\[
+\mathrm{O/E}
+=
+\frac{\bar{Y}}
+{\overline{\hat p}},
+\]
+
+where $\bar{Y}$ is target-OPO prevalence and $\overline{\hat p}$ the mean predicted probability.
+
+CITL was estimated with the prediction-logit coefficient fixed at one:
+
+\[
+\mathrm{logit}\{\Pr(Y_i=1)\}
+=
+\alpha_{\mathrm{CITL}}
++
+\mathrm{offset}\{\mathrm{logit}(\hat p_i)\}.
+\]
+
+Ideal CITL is 0; positive values indicate probabilities that are too low on average and negative values probabilities that are too high.
+
+Calibration slope was estimated from
+
+\[
+\mathrm{logit}\{\Pr(Y_i=1)\}
+=
+\alpha
++
+\beta\,\mathrm{logit}(\hat p_i),
+\]
+
+where the ideal slope is $\beta=1$. The jointly estimated intercept $\alpha$ was reported separately from CITL. Quantile curves used up to 10 equal-frequency prediction bins, and calibration intervals used the same target-referral bootstrap framework.
+
+As a target-blind sensitivity, logistic recalibration was fitted to pooled inner out-of-fold predictions from the five development OPOs:
+
+\[
+\mathrm{logit}
+\left(
+\hat p_i^{\,\mathrm{cal}}
+\right)
+=
+a
++
+b\,\mathrm{logit}(\hat p_i).
+\]
+
+Parameters $a$ and $b$ were estimated without OPO-balancing weights, so the calibration layer reflected the natural referral-weighted development mixture while the underlying predictive models remained domain balanced. The fitted mapping was applied unchanged to the outer target; target labels were used only for evaluation.
+
+\subsubsection*{Target-domain observation environment.}
+
+Each held-out OPO was characterized descriptively by referral count, recorded transplantation prevalence, median eligible-event burden, zero-event fraction, and modality-specific availability. Source \texttt{referral\_year} was used for descriptive temporal audits because ORCHID shifts patient dates. These summaries contextualized target-domain heterogeneity and were not used for model fitting or selection.
+
+
+\subsection{Supporting analyses}
+
+Supporting analyses addressed complementary explanations for the primary representation effect. The $S+C+M$ versus $S+C+M+O^{*}$ comparison was repeated with the MLP, at retrospective 0 h and +3 h landmarks, and after removing approached-by-landmark, hours since approach, authorized-by-landmark, and hours since authorization from $S$.
+
+A fixed six-class linear probe quantified organization-associated information in each representation by predicting OPO identity; this analysis was descriptive and was not used to predict transplantation. Finally, an exact-$M$ correspondence perturbation reassigned complete $O^{*}$ vectors among referrals within the same OPO and identical binary $M$ pattern, preserving OPO identity and coarse measurement presence while disrupting referral-specific correspondence between the richer process history and the remaining record. Full probe specifications, null construction, three-seed fitting, exchangeability diagnostics, and secondary results are reported in the Supplement.
+
+
+\subsection{Reporting framework}
+
+Reporting was guided by the Transparent Reporting of a multivariable prediction model for Individual Prognosis Or Diagnosis + Artificial Intelligence (TRIPOD+AI) statement\cite{collins2024tripodai}. A reporting checklist is included as Supporting Information (S2 File); entries requiring additional primary-study information remain identified as such.
+\FloatBarrier
+\section{Results}
+
+The primary analysis included 133,095 referrals, of which 8,968 had a positive recorded transplantation label, across six organ procurement organizations (OPOs). Each OPO served once as the held-out target after development on the remaining five organizations. Across the six targets, adding frequency, recency, observation span, and referral-relative timing to $S+C+M$ produced a small positive mean ranking increment ($\Delta$AP $=+0.00836$), while probability calibration varied substantially across OPOs.
+
+
+\subsection{Primary ranking performance}
+
+Under the primary XGBoost analysis, unweighted mean average precision (AP) across the six OPOs increased from 0.5970 for $S+C+M$ to 0.6053 for $S+C+M+O^{*}$. Mean $\Delta$AP was +0.00836 (range, $-0.00218$ to +0.01828), with positive point estimates in five of six OPOs (Table~\ref{tab:primary}; Fig~\ref{fig:primary}). Paired target-sample bootstrap intervals excluded zero for OPO1 and OPO4 and included zero for the other four OPOs.
+
+Outcome-stratified paired-bootstrap intervals were similar to the unrestricted intervals (Table S3 in S1 File).
+
+Unweighted mean area under the receiver operating characteristic curve (AUROC) changed from 0.9473 to 0.9491, whereas unweighted mean Brier score worsened slightly from 0.04179 to 0.04186. Despite the positive mean ranking increment, the size of the gain was modest and differed across targets; the results do not establish downstream clinical benefit.
+
+\begin{table}[H]\begin{singlespace}
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Primary held-out-OPO XGBoost representation effect.}
+\label{tab:primary}
+\tablebodyfont
+\begin{tabular}{lrrrr}
+\toprule
+OPO & $S+C+M$ AP & $S+C+M+O^{*}$ AP & $\Delta$AP & 95\% paired interval\textsuperscript{a} \\
+\midrule
+OPO1 & 0.6344 & 0.6501 & +0.0157 & [+0.0099, +0.0221] \\
+OPO2 & 0.8020 & 0.8057 & +0.0037 & [-0.0038, +0.0119] \\
+OPO3 & 0.6349 & 0.6327 & -0.0022 & [-0.0139, +0.0085] \\
+OPO4 & 0.3259 & 0.3442 & +0.0183 & [+0.0091, +0.0276] \\
+OPO5 & 0.5579 & 0.5665 & +0.0086 & [-0.0009, +0.0183] \\
+OPO6 & 0.6267 & 0.6328 & +0.0061 & [-0.0029, +0.0154] \\
+\midrule
+Unweighted OPO mean & 0.5970 & 0.6053 & +0.0084 & --- \\
+\bottomrule
+\end{tabular}
+\begin{flushleft}\tablefootnotefont
+\textsuperscript{a}Paired target-sample bootstrap intervals (1,000 shared-index resamples) quantify target-sample variation conditional on the fitted models.
+\end{flushleft}
+\end{singlespace}\end{table}
+
+\figlegend{fig:primary}{Primary XGBoost representation effect by held-out OPO. Points show $\Delta$AP for $S+C+M+O^{*}$ minus $S+C+M$; horizontal bars are paired target-sample bootstrap 95\% intervals conditional on the fitted models.}
+
+
+
+\subsection{Probability calibration}
+
+Mean predicted probability, calibration-in-the-large (CITL), and calibration slope varied markedly across OPOs for both XGBoost representations (Table~\ref{tab:calibration}; Fig~\ref{fig:calibration}). The augmented model overpredicted recorded transplantation probability in OPO1, OPO3, and OPO6 and underpredicted it in OPO2, OPO4, and OPO5. Across both representations, calibration slopes ranged from approximately 0.81 to 1.61. Adding richer observation-process descriptors increased the absolute magnitude of CITL in five of six OPOs (all but OPO1), demonstrating that the ranking increment was not consistently accompanied by improved probability calibration.
+
+OPO4 provided the clearest separation between ranking and calibration. Its $\Delta$AP was +0.0183, while recorded transplantation prevalence was 6.73\%. Mean predicted probability was 0.97\% for $S+C+M$ and 0.84\% for $S+C+M+O^{*}$, with corresponding CITL values of 2.29 and 2.44; the augmented observed-to-expected ratio was 7.98.
+
+Development-only recalibration had heterogeneous effects. For the augmented representation, mean predicted probability changed from 0.84\% to 0.75\% in OPO4, whereas in OPO2 it changed from 3.77\% to 5.50\% against an observed prevalence of 5.24\% (Table S5 in S1 File). OPO4 underprediction therefore persisted. Full calibration intervals and quantile calibration curves are reported in Table S4 in S1 File and Fig S1 in S1 File.
+
+\begin{table}[H]\begin{singlespace}
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Calibration of the recorded transplantation probability across held-out OPOs under domain-balanced XGBoost training.}
+\label{tab:calibration}
+\tablebodyfont
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+ & Observed & \multicolumn{2}{c}{Mean predicted probability} & \multicolumn{2}{c}{O/E ratio} & \multicolumn{2}{c}{CITL} & \multicolumn{2}{c}{Calibration slope} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}
+OPO & prevalence & Ref. & Aug. & Ref. & Aug. & Ref. & Aug. & Ref. & Aug. \\
+\midrule
+OPO1 & 0.0795 & 0.0997 & 0.0963 & 0.80 & 0.83 & -0.383 & -0.337 & 1.252 & 1.204 \\
+OPO2 & 0.0524 & 0.0385 & 0.0377 & 1.36 & 1.39 & +0.538 & +0.585 & 1.609 & 1.568 \\
+OPO3 & 0.0473 & 0.0690 & 0.0739 & 0.69 & 0.64 & -0.641 & -0.758 & 1.263 & 1.278 \\
+OPO4 & 0.0673 & 0.0097 & 0.0084 & 6.94 & 7.98 & +2.294 & +2.445 & 0.889 & 0.928 \\
+OPO5 & 0.0958 & 0.0620 & 0.0564 & 1.54 & 1.70 & +0.644 & +0.783 & 1.104 & 1.120 \\
+OPO6 & 0.0524 & 0.0676 & 0.0696 & 0.77 & 0.75 & -0.604 & -0.684 & 0.812 & 0.809 \\
+\bottomrule
+\end{tabular}
+\begin{flushleft}\tablefootnotefont
+Ref. = $S+C+M$; Aug. = $S+C+M+O^{*}$; O/E = observed label prevalence divided by mean predicted probability. Calibration-in-the-large (CITL) is estimated with the prediction-logit coefficient fixed at 1; ideal CITL is 0 and ideal slope is 1. Calibration refers to the recorded binary transplantation outcome. Bootstrap intervals and the jointly estimated recalibration intercept are provided in the Supplement.
+\end{flushleft}
+\end{singlespace}\end{table}
+
+\figlegend{fig:calibration}{Calibration across held-out OPOs for the reference and augmented XGBoost representations. Panel A compares mean predicted probability with observed prevalence; the diagonal denotes equality. In panels B and C, bars are paired target-sample bootstrap 95\% intervals; dashed vertical lines mark ideal CITL (0) and slope (1).}
+
+
+
+\subsection{Target observation environments}
+
+The six held-out OPOs represented materially different target environments. Target cohort size ranged from 12,515 referrals in OPO3 to 33,640 in OPO4, and recorded transplantation prevalence ranged from 4.73\% to 9.58\% (Table~\ref{tab:cohort}). Median eligible event counts ranged from 0 in OPO6 to 25 in OPO5, while zero-event fractions ranged from 33.9\% to 82.2\%. Chemistry availability ranged from 17.1\% in OPO6 to 65.1\% in OPO5, and several modalities were essentially absent in specific OPOs (Table S9 in S1 File).
+
+Source-year audits showed additional within-OPO variation in referral volume, recorded transplantation frequency, zero-event fraction, and measurement-event burden (S1 Data; Fig S3 in S1 File).
+
+\begin{table}[H]\begin{singlespace}
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Held-out OPO cohort and observation environment at the primary +6 h retrospective timestamp-based landmark.}
+\label{tab:cohort}
+\footnotesize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+OPO & $N$ & \shortstack{Recorded transplantations,\\n (\%)} & \shortstack{Median eligible\\events} & Zero-event (\%) & \shortstack{Mean measurement-\\presence density (\%)} \\
+\midrule
+OPO1 & 32,147 & 2,557 (8.0) & 16 & 44.6 & 14.3 \\
+OPO2 & 16,144 & 846 (5.2) & 2 & 41.6 & 10.1 \\
+OPO3 & 12,515 & 592 (4.7) & 18 & 42.8 & 13.4 \\
+OPO4 & 33,640 & 2,264 (6.7) & 1 & 46.3 & 5.1 \\
+OPO5 & 15,736 & 1,508 (9.6) & 25 & 33.9 & 15.1 \\
+OPO6 & 22,913 & 1,201 (5.2) & 0 & 82.2 & 5.6 \\
+\bottomrule
+\end{tabular}
+\begin{flushleft}\tablefootnotefont
+Observation quantities use the eligible $-48$ h to $+6$ h window. Mean measurement-presence density is the mean across referrals of the percentage of the 129 measurement-level presence indicators equal to one. These quantities describe target-domain data-generation environments and were not used to select models.
+\end{flushleft}
+\end{singlespace}\end{table}
+
+
+\subsection{Robustness analyses}
+
+The multilayer perceptron (MLP) showed a similar positive mean representation contrast. Unweighted mean AP across the six OPOs increased from 0.5674 to 0.5740, corresponding to mean $\Delta$AP of +0.00654, with positive point estimates in five of six OPOs. OPO-specific effects were not identical to XGBoost, and paired intervals excluded zero for OPO4, OPO5, and OPO6 (Fig~\ref{fig:learner}; Table S6 in S1 File).
+
+\figlegend{fig:learner}{Learner-family robustness of the same representation contrast. Points show OPO-specific $\Delta$AP for XGBoost and the MLP; bars are paired target-sample bootstrap 95\% intervals.}
+
+
+Mean $\Delta$AP was +0.00623 at 0 h, +0.00505 at +3 h, and +0.00836 at +6 h (Fig~\ref{fig:landmark}; Table S7 in S1 File). Point estimates were positive in four of six OPOs at 0 h and +3 h and in five of six at +6 h; the sequence was non-monotonic, and individual OPOs changed sign across landmarks.
+
+After removing the four approach/authorization variables from $S$, mean $\Delta$AP was +0.00908, with positive point estimates in five of six OPOs (Table S8 in S1 File).
+
+\figlegend{fig:landmark}{Landmark sensitivity of the primary XGBoost representation contrast. Thin lines trace OPO-specific effects across the retrospective 0, +3, and +6 h landmarks; diamonds show the unweighted OPO mean. Risk sets vary slightly across landmarks.}
+
+
+
+\subsection{Organization-associated structure and exact-\texorpdfstring{$M$}{M} correspondence}
+
+The fixed six-class OPO-identification probe achieved balanced accuracy of 0.5167 using $O^{*}$ alone, compared with chance performance of 0.1667. Balanced accuracy was 0.4351 for $S+C$, 0.5500 for $S+C+O^{*}$, 0.5500 for $S+C+M$, and 0.5509 for $S+C+M+O^{*}$ (Table S10 in S1 File).
+
+The exact-$M$ correspondence perturbation produced a mean observed-minus-null AP difference of +0.00482, with positive contrasts in four of six OPOs. OPO-specific differences ranged from $-0.0037$ in OPO2 to +0.0159 in OPO4, while the proportion of referrals eligible for reassignment within a non-singleton exact-$M$ block ranged from 61.9\% in OPO3 to 99.0\% in OPO4 (Tables S11--S12 in S1 File). Full null construction, block-size summaries, and exchangeability diagnostics are reported in the Supplement.
+
+\FloatBarrier
+\section{Discussion}
+
+The central finding of this study was that richer descriptors of how and when clinical observations occurred provided a small positive mean increment in cross-OPO ranking after explicit binary measurement presence was already represented, but the magnitude varied substantially across target organizations. Across the six held-out OPOs, mean $\Delta$AP was +0.00836, with five of six XGBoost point estimates positive; the MLP showed a similar positive mean effect but some OPO-specific disagreement. Improved ranking, however, did not imply stable transport of the predicted probability scale. Calibration varied markedly across OPOs, with OPO4 showing one of the largest ranking gains alongside substantial probability underprediction, and development-only recalibration did not resolve that discrepancy. Together, these findings indicate that richer observation-process information contributes modest additional predictive information beyond binary measurement presence, while both its incremental ranking value and probability scale remain organization dependent.
+
+
+\subsection{Incremental value of richer observation histories beyond measurement presence}
+
+Prior work has established that the clinical observation process can itself be informative and that missingness and measurement patterns may vary across healthcare settings\cite{sisk2021informative,agniel2018ehr,tan2023informative,groenwold2020missing,futoma2021generalization}. More recently, Yamamoto et al. reported that measurement-process features could improve discrimination while also being associated with greater cross-database shift and poorer external calibration\cite{yamamoto2026observationprocess}.
+
+The present study addresses a narrower question. Both primary representations already contain 136 explicit measurement-presence indicators; the augmented representation adds frequency, recency, observation span, and referral-relative timing. The observed $\Delta$AP therefore estimates the incremental value of richer observation histories after the model already knows whether each measurement occurred.
+
+The modest mean effect is itself informative. Binary presence appears to capture a substantial fraction of the predictive information associated with the observation process, while richer temporal and intensity descriptors contribute an additional but limited layer. Because standard deviation and slope in the clinical-content block also require repeated usable measurements, $C$ retains some process information. The estimand should therefore be interpreted as the value of $O^{*}$ beyond the implemented $S+C+M$ reference, not as a decomposition of all process-related information in the record.
+
+
+\subsection{Observation-process information was both patient related and organization associated}
+
+The richer descriptors distinguish observation histories that binary presence necessarily collapses. Frequency separates sparse from repeated observation, recency distinguishes stale from recent information, observation span captures temporal extent, and the pre-referral fraction locates modality activity relative to referral. These features may reflect patient trajectory and clinician response, but also local testing, referral workflow, documentation, staffing, software, and other organizational processes.
+
+Target-domain summaries showed substantial variation across OPOs in modality availability, event burden, and the proportion of referrals with no eligible events. The OPO-identification probe was also consistent with organization-associated structure: $O^{*}$ alone identified OPO well above chance, while adding $O^{*}$ after $M$ produced almost no additional linear OPO-identifying accuracy. In this particular linear probe, coarse measurement-presence patterns appeared to explain much of the linearly detectable OPO signal; the result does not establish that richer process variables lack other organization-specific information.
+
+Richer process variables can consequently contain patient-relevant information without being organization invariant. A recently repeated laboratory measurement may reflect evolving physiology or clinician concern, but its occurrence can also depend on local workflow. The recorded transplantation endpoint is likewise shaped by suitability assessment, authorization, allocation, logistics, and organizational practice. Observation-process predictors are therefore better viewed as features of a joint patient--system trajectory than as purely biological markers.
+
+
+\subsection{Ranking transport and probability calibration captured different aspects of cross-OPO performance}
+
+Discrimination and calibration answer different questions in model transport\cite{vancalster2019calibration,collins2024eval1,riley2024eval2,steyerberg2019cpm}. Ranking asks whether referrals with the outcome receive higher scores than those without it, whereas calibration asks whether predicted probabilities agree with observed outcome frequencies. The present results illustrate why these properties should be evaluated separately.
+
+OPO4 provided the clearest example. The augmented representation improved AP by +0.0183, yet its mean predicted probability was 0.84\% against a recorded transplantation prevalence of 6.73\%, with an observed-to-expected ratio of 7.98 and CITL of 2.44. The model therefore extracted useful ranking information while placing those predictions on a substantially incorrect probability scale.
+
+Several factors may contribute to these calibration differences. Domain-balanced fitting gives each development OPO equal total influence, which supports the cross-OPO representation comparison but differs from the natural referral mixture of any individual target organization. Development-only Platt recalibration instead used referral-weighted out-of-fold predictions. It improved alignment in some targets, but severe OPO4 underprediction persisted, suggesting that a simple probability remapping learned from development organizations was insufficient to absorb all target-specific differences.
+
+The endpoint further constrains interpretation. ORCHID does not provide a common post-landmark ascertainment horizon, so calibration pertains to the recorded binary transplantation outcome rather than a common fixed-horizon risk. Differences in prevalence, case mix, outcome recording, predictor--outcome relationships, observation practice, and the development objective may therefore all contribute to calibration drift. Discrimination and calibration should consequently be treated as separate transport properties.
+
+
+\subsection{Supporting analyses defined the boundaries of the primary effect}
+
+The supporting analyses suggest that the positive mean representation effect was not unique to the primary learner or dependent solely on post-referral workflow. The MLP produced a similar positive mean $\Delta$AP, although OPO-specific effects differed from XGBoost, supporting consistency in average direction without implying learner-independent effects within every target.
+
+A positive mean effect was already present at referral and remained positive at 0 h, +3 h, and +6 h, although the sequence was non-monotonic and individual OPOs changed sign. Removing the four approach/authorization variables likewise left a positive mean $\Delta$AP (+0.00908; five of six OPOs positive). These results are consistent with an increment that is not explained solely by post-referral observation or the four excluded pathway variables, although residual workflow effects cannot be excluded.
+
+The exact-$M$ perturbation addressed whether referral-specific correspondence between richer process histories and the remaining record contributed information after binary measurement presence was held fixed. The observed-minus-null AP difference was positive on average (+0.00482) and in four of six OPOs, but smaller and less directionally consistent than the primary effect. Because exchangeability was incomplete and varied across OPOs, this analysis is best interpreted as secondary correspondence evidence rather than a decomposition of $\Delta$AP.
+
+
+\subsection{Limits of inference}
+
+Several design features strengthen interpretation: the reference representation already contains explicit measurement-presence indicators; every target OPO is excluded from preprocessing, model selection, recalibration, and final fitting; inner model selection is also organization held out; and discrimination and calibration are evaluated separately. Learner, landmark, pathway, recalibration, organization-identification, bootstrap, and exact-$M$ analyses provide complementary checks on the primary comparison.
+
+The scope of inference nevertheless remains limited. The six target effects share overlapping development sets and are not independent replications, and the paired bootstrap quantifies target-sample variation conditional on fitted predictions rather than uncertainty from the full model-development process. All six OPOs also come from the same ORCHID resource, so the study evaluates transport within this data infrastructure rather than to unrelated healthcare systems or organ-donation settings.
+
+Recorded transplantation is a downstream process endpoint without a common post-landmark ascertainment horizon; calibration therefore applies to the recorded binary outcome rather than fixed-horizon transplantation risk. The retrospective timestamp-based landmarks may also differ from information available in real time because of delayed results or retrospectively entered documentation.
+
+The representation contrast does not isolate all observation-process information. Clinical-content summaries retain limited repeated-measure structure, and binary presence already captures substantial observation behavior. The exact-$M$ perturbation is constrained by incomplete exchangeability, while the OPO-identification probe is descriptive rather than causal. Only one additional learner family was examined, and the study did not evaluate subgroup performance, fairness, decision-analytic net benefit, prospective calibration monitoring, or clinical utility. These questions remain necessary before operational use.
+
+
+\subsection{Practical implications}
+
+Observation-process features should be treated as transport-sensitive predictors rather than as universally stable properties of the patient record. Richer frequency and timing descriptors can add ranking information beyond explicit measurement presence, but the gain is modest and target dependent. Evaluation across organizations should therefore characterize the observation environment alongside predictive performance, including broad differences in modality availability, measurement intensity, and presence patterns.
+
+Probability calibration should also be assessed independently of ranking. Changes in laboratory interfaces, ordering practices, referral policies, documentation, staffing, or other workflow components may alter the meaning of observation-process features across settings. Target-site calibration assessment and, where appropriate, local updating or prospective monitoring may therefore be needed before predicted probabilities are interpreted operationally.
+
+\section{Conclusion}
+Across six OPOs in ORCHID, richer observation-process descriptors provided a small, heterogeneous improvement in ranking beyond explicit binary measurement presence. However, calibration of the recorded transplantation probability varied substantially across held-out organizations, and improved ranking did not imply stable probability transport. These findings suggest that process-derived predictors should be evaluated separately for incremental ranking performance and target-organization calibration when transported across healthcare settings.
+
+
+
+\section*{Statements and Declarations}
+
+\subsection*{Data availability}
+We obtained the primary clinical records from the Organ Retrieval and Collection of Health Information for Donation (ORCHID) dataset, version 2.1.1, at PhysioNet (\url{https://physionet.org/content/orchid/2.1.1/}; DOI: \url{https://doi.org/10.13026/rfeq-j318}). ORCHID is a third-party restricted-access resource. Qualified researchers can request access directly through PhysioNet by meeting the dataset's access requirements and agreeing to its data-use terms. We cannot redistribute the restricted underlying records. We have shared study-related derived result files on Kaggle at \url{https://www.kaggle.com/datasets/nazzmullxdxd/orchid-ml-result/data}. We also provide the descriptive source-year audit as S1 Data. The reported results and repository links do not authorize redistribution of restricted participant-level records.
+
+\subsection*{Code availability}
+We have made our analysis notebook (\texttt{orchid-ml.ipynb}) available at \url{https://github.com/nazzmullxd/Paper-ID--04-}. The GitHub repository and Kaggle archive provide access to the released analysis notebook and study-result files.
+
+\subsection*{Ethics approval and consent}
+We conducted a retrospective secondary analysis of existing de-identified ORCHID data obtained through PhysioNet's controlled-access process. We did not recruit participants, contact patients, perform an intervention, or access direct participant identifiers. No separate ethics approval was required for this secondary analysis under the requirements applicable to our study. The original ORCHID data transfer, storage, analysis, and release were approved by the Massachusetts Institute of Technology Committee on the Use of Humans as Experimental Subjects (MIT COUHES; IRB protocol 2201000540A001)\cite{adam2026orchid}. We did not obtain new participant consent for this secondary analysis. We accessed and used the data under the PhysioNet data-use agreement.
+
+\subsection*{Consent for publication}
+Not applicable; this manuscript contains no identifiable participant information.
+
+\Needspace{4\baselineskip}
+\subsection*{Author contributions}
+Md Zahidul Islam: Conceptualization; Software; Data curation; Validation.
+Iftekhar Ahmed: Conceptualization; Data curation; Investigation.
+Nazmul Huda: Conceptualization; Methodology; Software; Writing -- original draft. Md Mahfuzul Haque: Conceptualization; Data curation; Investigation; Validation. Prime Biswajit Barua: Investigation; Validation; Writing -- review \& editing. Arijit Barua: Investigation; Validation; Writing -- review \& editing. Md. Zidan Talukder: Investigation; Validation; Writing -- review \& editing.
+
+\subsection*{Funding}
+We received no specific funding for this work.
+
+\subsection*{Competing interests}
+We declare that we have no competing interests.
+
+
+\par\medskip\noindent\textbf{Clinical trial registration:} Not applicable (no intervention was assigned).
+
+\section*{Acknowledgments}
+None.
+
+\bibliographystyle{vancouver}
+\bibliography{references}
+
+\section*{Supporting information}
+\noindent\textbf{S1 File. Supporting tables and figures.} Additional feature definitions, model specifications, uncertainty and calibration diagnostics, sensitivity analyses, observation-environment comparisons, correspondence analysis, and outcome audit (PDF).\par\medskip
+\noindent\textbf{S2 File. TRIPOD+AI reporting checklist.} Reporting checklist and identified reporting limitations (PDF).\par\medskip
+\noindent\textbf{S1 Data. Source-year audit.} OPO-level descriptive source-year summaries (CSV).
+\end{document}

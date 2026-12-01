@@ -1,0 +1,186 @@
+\begin{thebibliography}{10}
+
+\bibitem{rosenthal2026opo}
+Rosenthal JT, Rodrigue JR, Seto T, Garimella P, Glazier A, Prinz J, et~al.
+\newblock Direct Measurement of Organ Procurement Organization Donor Potential
+  Using Comprehensive Referral Analysis: Feasibility and Implications for
+  Assessing Organ Procurement Organization Performance.
+\newblock Transplantation. 2026;110(7):e1500-6.
+
+\bibitem{selck2008opo}
+Selck FW, Deb P, Grossman EB.
+\newblock Deceased Organ Donor Characteristics and Clinical Interventions
+  Associated with Organ Yield.
+\newblock American Journal of Transplantation. 2008;8(5):965-74.
+
+\bibitem{ream2018opo}
+Ream RS, Armbrecht ES.
+\newblock Variation in Pediatric Organ Donor Management Practices Among {US}
+  Organ Procurement Organizations.
+\newblock Progress in Transplantation. 2017;28(1):4-11.
+
+\bibitem{casey2026referral}
+Casey K, Thomas E.
+\newblock Variability in clinical triggers for organ donation referrals.
+\newblock Frontiers in Transplantation. 2026;5:1701648.
+
+\bibitem{adam2026orchid}
+Adam H, Pollard T, Suriyakumar V, Moody B, Adams JN, Erickson J, et~al.
+\newblock Organ retrieval and collection of health information for donation:
+  The {ORCHID} dataset.
+\newblock Scientific Data. 2026;13(1):120.
+
+\bibitem{tanchip2024opo}
+Tanchip C, Noaeen M, Kazari K, Shakeri Z.
+\newblock Predicting Donor Selection and Multi-Organ Transplantation within
+  Organ Procurement Organizations Using Machine Learning.
+\newblock In: Annual International Conference of the IEEE Engineering in
+  Medicine and Biology Society (EMBC). Institute of Electrical and Electronics
+  Engineers (IEEE); 2024. p. 1-4.
+
+\bibitem{marrero2021yield}
+Marrero WJ, Lavieri MS, Guikema SD, Hutton DW, Parikh ND.
+\newblock A machine learning approach for the prediction of overall deceased
+  donor organ yield.
+\newblock Surgery. 2021;170(5):1561-7.
+
+\bibitem{sauthier2023donors}
+Sauthier N, Bouchakri R, Carrier FM, Sauthier M, Mullie LA, Cardinal H, et~al.
+\newblock Automated screening of potential organ donors using a temporal
+  machine learning model.
+\newblock Scientific Reports. 2023;13(1):8459.
+
+\bibitem{sisk2021informative}
+Sisk R, Lin L, Sperrin M, Barrett JK, Tom B, Diaz-Ordaz K, et~al.
+\newblock Informative presence and observation in routine health data: A review
+  of methodology for clinical risk prediction.
+\newblock Journal of the American Medical Informatics Association.
+  2020;28(1):155-66.
+
+\bibitem{agniel2018ehr}
+Agniel D, Kohane IS, Weber GM.
+\newblock Biases in electronic health record data due to processes within the
+  healthcare system: retrospective observational study.
+\newblock The BMJ. 2018;361:k1479.
+
+\bibitem{groenwold2020missing}
+Groenwold RHH.
+\newblock Informative missingness in electronic health record systems: the
+  curse of knowing.
+\newblock Diagnostic and Prognostic Research. 2020;4(1):8.
+
+\bibitem{tan2023informative}
+Tan ALM, Getzen EJ, Hutch MR, Strasser ZH, Gutiérrez-Sacristán A, Le TT,
+  et~al.
+\newblock Informative missingness: What can we learn from patterns in missing
+  laboratory data in the electronic health record?
+\newblock Journal of Biomedical Informatics. 2023;139:104306.
+
+\bibitem{sun2024informative}
+Sun M, Engelhard MM, Bedoya AD, Goldstein BA.
+\newblock Incorporating informatively collected laboratory data from {EHR} in
+  clinical prediction models.
+\newblock BMC Medical Informatics and Decision Making. 2024;24(1):206.
+
+\bibitem{zhang2019labprocess}
+Zhang Z, Goyal H, Lange T, Hong Y.
+\newblock Healthcare processes of laboratory tests for the prediction of
+  mortality in the intensive care unit: a retrospective study based on
+  electronic healthcare records in the {USA}.
+\newblock BMJ Open. 2019;9(6):e028101.
+
+\bibitem{futoma2021generalization}
+Futoma J, Simons M, Doshi-Velez F, Kamaleswaran R.
+\newblock Generalization in Clinical Prediction Models: The Blessing and Curse
+  of Measurement Indicator Variables.
+\newblock Critical Care Explorations. 2021;3(7):e0453.
+
+\bibitem{singh2021missingness}
+Singh J, Sato M, Ohkuma T.
+\newblock On Missingness Features in Machine Learning Models for Critical Care:
+  Observational Study.
+\newblock JMIR Medical Informatics. 2021;9(12):e25022.
+
+\bibitem{yamamoto2026observationprocess}
+Yamamoto R, Wu F, Sprehe LK, Abeer A, Celi LA, Tohyama T.
+\newblock Observation-process features are associated with larger domain shift
+  in sepsis mortality prediction: a cross-database evaluation using {MIMIC-IV}
+  and {eICU-CRD}.
+\newblock medRxiv. 2026.
+\newblock Preprint.
+
+\bibitem{vancalster2019calibration}
+Van~Calster B, McLernon DJ, van Smeden M, Wynants L, Steyerberg EW.
+\newblock Calibration: the Achilles heel of predictive analytics.
+\newblock BMC Medicine. 2019;17(1):230.
+
+\bibitem{collins2024eval1}
+Collins GS, Dhiman P, Ma J, Schlussel MM, Archer L, Van~Calster B, et~al.
+\newblock Evaluation of clinical prediction models (part 1): from development
+  to external validation.
+\newblock The BMJ. 2024;384:e074819.
+
+\bibitem{riley2024eval2}
+Riley RD, Archer L, Snell KIE, Ensor J, Dhiman P, Martin GP, et~al.
+\newblock Evaluation of clinical prediction models (part 2): how to undertake
+  an external validation study.
+\newblock The BMJ. 2024;384:e074820.
+
+\bibitem{steyerberg2019cpm}
+Steyerberg EW.
+\newblock Clinical Prediction Models: A Practical Approach to Development,
+  Validation, and Updating.
+\newblock 2nd ed. Cham: Springer; 2019.
+
+\bibitem{adam2025orchidphysionet}
+Adam H, Suriyakumar V, Pollard T, Moody B, Erickson J, Segal G, et~al.
+\newblock Organ Retrieval and Collection of Health Information for Donation
+  ({ORCHID}) (version 2.1.1).
+\newblock PhysioNet. 2025.
+\newblock Available from: \url{https://doi.org/10.13026/rfeq-j318}.
+
+\bibitem{takada2021internalexternal}
+Takada T, Nijman S, Denaxas S, Snell KIE, Uijl A, Nguyen TL, et~al.
+\newblock Internal-external cross-validation helped to evaluate the
+  generalizability of prediction models in large clustered datasets.
+\newblock Journal of Clinical Epidemiology. 2021;137:83-91.
+
+\bibitem{dejong2021generalizable}
+de~Jong VMT, Moons KGM, Eijkemans MJC, Riley RD, Debray TPA.
+\newblock Developing more generalizable prediction models from pooled studies
+  and large clustered data sets.
+\newblock Statistics in Medicine. 2021;40(15):3533-59.
+
+\bibitem{matheny2025leakage}
+Matheny ME, Davis SE.
+\newblock Avoiding Label Leakage in {AI} Risk Models—A Shared Responsibility
+  for a Pervasive Problem.
+\newblock JAMA Network Open. 2025;8(12):e2550464.
+
+\bibitem{chen2016xgboost}
+Chen T, Guestrin C.
+\newblock {XGBoost}: A Scalable Tree Boosting System.
+\newblock In: Proceedings of the 22nd ACM SIGKDD International Conference on
+  Knowledge Discovery and Data Mining. New York, NY, USA: Association for
+  Computing Machinery; 2016. p. 785-94.
+
+\bibitem{saito2015precisionrecall}
+Saito T, Rehmsmeier M.
+\newblock The Precision-Recall Plot Is More Informative than the {ROC} Plot
+  When Evaluating Binary Classifiers on Imbalanced Datasets.
+\newblock PLOS ONE. 2015;10(3):e0118432.
+
+\bibitem{mcdermott2024classimbalance}
+McDermott M, Zhang H, Hansen L, Angelotti G, Gallifant J.
+\newblock A Closer Look at {AUROC} and {AUPRC} under Class Imbalance.
+\newblock In: Advances in Neural Information Processing Systems 37. Vancouver,
+  Canada: Neural Information Processing Systems Foundation, Inc. (NeurIPS);
+  2024. p. 44102-63.
+
+\bibitem{collins2024tripodai}
+Collins GS, Moons KGM, Dhiman P, Riley RD, Beam AL, Van~Calster B, et~al.
+\newblock {TRIPOD+AI} statement: updated guidance for reporting clinical
+  prediction models that use regression or machine learning methods.
+\newblock The BMJ. 2024;385:e078378.
+
+\end{thebibliography}

@@ -1,0 +1,26 @@
+PLOS ONE INITIAL SUBMISSION: COPY-READY DECLARATIONS
+
+Corresponding author: Nazmul Huda
+Email: 23203097@iubat.edu
+ORCID: https://orcid.org/0009-0002-4945-7418
+
+Funding
+We received no specific funding for this work.
+
+Competing interests
+We declare that we have no competing interests.
+
+Ethics approval and consent
+We conducted a retrospective secondary analysis of existing de-identified ORCHID data accessed under PhysioNet's restricted-access conditions. We did not recruit participants, contact patients, perform an intervention, or access direct participant identifiers. No separate ethics approval was required for this secondary analysis under the requirements applicable to our study. The original data transfer, storage, analysis, and release were approved by the Massachusetts Institute of Technology Committee on the Use of Humans as Experimental Subjects (MIT COUHES; IRB protocol 2201000540A001). We did not obtain new participant consent for this secondary analysis, and we used the data in accordance with PhysioNet's data-use agreement.
+
+Data availability
+We obtained the primary clinical records from the Organ Retrieval and Collection of Health Information for Donation (ORCHID) dataset, version 2.1.1, available through PhysioNet at https://physionet.org/content/orchid/2.1.1/ (DOI: https://doi.org/10.13026/rfeq-j318). Qualified researchers may request access directly from PhysioNet by meeting the access and data-use requirements. We cannot redistribute the restricted underlying records. We have shared study-related derived result files at https://www.kaggle.com/datasets/nazzmullxdxd/orchid-ml-result/data and the descriptive source-year audit as S1 Data.
+
+Code availability
+We have made the study analysis notebook (orchid-ml.ipynb) available at https://github.com/nazzmullxd/Paper-ID--04-.
+
+AUTHOR VERIFICATION REMAINS NECESSARY
+Confirm institutional requirements for the secondary-analysis ethics determination, the absence of restricted patient-level information in Kaggle outputs, and the adequacy of the shared derived data under PLOS ONE's data-availability policy. The availability links were identified but the results were not independently reproduced.
+
+JOURNAL EDITORIAL NOTE
+PLOS ONE may display standardized third-person wording for the funding/competing-interest fields in its published article. The first-person versions above are the authors' statements for the manuscript and portal.
